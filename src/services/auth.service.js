@@ -3,6 +3,8 @@ const bcrypt = require("bcrypt");
 const { Op } = require("sequelize");
 const jwt = require("jsonwebtoken");
 const appConfig = require("../config/appConfig");
+const crypto = require("crypto");
+const transporter = require("../utils").mailTransporter;
 
 const register = async (userData) => {
   const { fullName, username, email, password } = userData;
@@ -16,13 +18,22 @@ const register = async (userData) => {
   }
 
   const hashedPassword = await bcrypt.hash(password, 10);
+  const token = crypto.randomUUID();
 
   const newUser = await User.create({
     fullName,
     username,
     email,
     passwordHash: hashedPassword,
+    token,
   });
+
+  try {
+  await sendVerificationEmail(email, token);
+  } catch (error) {
+    console.error("Error sending verification email:", error.message, error.response);
+    throw error;
+  }
 
   return {
     id: newUser.id,
@@ -34,6 +45,27 @@ const register = async (userData) => {
     createdAt: newUser.createdAt,
     updatedAt: newUser.updatedAt,
   };
+};
+
+const sendVerificationEmail = async (email, token) => {
+  const verificationLink = `${appConfig.appUrl}/api/verify?token=${token}`;
+
+  await transporter.sendMail({
+    from: appConfig.smtpUser,
+    to: email,
+    subject: "Verify your email",
+    html: `<p>Please verify your email by clicking the following link: <a href="${verificationLink}">${verificationLink}</a></p>`,
+  });
+};
+
+const emailVerification = async (token) => {
+  const user = await User.findOne({ where: { token } });
+  if (!user) {
+    throw new Error("Invalid verification token");
+  }
+  user.isVerified = true;
+  user.token = null;
+  await user.save();
 };
 
 const login = async (email, password) => {
@@ -68,4 +100,5 @@ module.exports = {
   register,
   login,
   profile,
+  emailVerification,
 };
