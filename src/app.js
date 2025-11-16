@@ -14,6 +14,8 @@ app.get('/health', (req, res) => {
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+app.use('/uploads', express.static('uploads'));
+
 app.use(routes);
 
 app.use((req, res) => {

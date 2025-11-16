@@ -46,9 +46,24 @@ const profile = async (req, res) => {
     }
 };
 
+const uploadAvatar = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const file = req.file;
+        if (!file) {
+            return res.status(400).json({ error: "No file uploaded" });
+        }
+        await authService.uploadAvatar(userId, file);
+        res.status(200).json({ message: "Avatar uploaded successfully" });
+    } catch (error) {
+        res.status(400).json({ error: error.message });
+    }
+};
+
 module.exports = {
     register,
     login,
     profile,
     emailVerification,
+    uploadAvatar,
 };

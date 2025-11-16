@@ -5,6 +5,7 @@ const jwt = require("jsonwebtoken");
 const appConfig = require("../config/appConfig");
 const crypto = require("crypto");
 const transporter = require("../utils").mailTransporter;
+const multer = require("multer");
 
 const register = async (userData) => {
   const { fullName, username, email, password } = userData;
@@ -96,9 +97,20 @@ const profile = async (userId) => {
   return user;
 };
 
+const uploadAvatar = async (userId, file) => {
+  const user = await User.findByPk(userId);
+  if (!user) {
+    throw new Error("User not found");
+  }
+
+  user.avatar = file.path;
+  await user.save();
+};
+
 module.exports = {
   register,
   login,
   profile,
   emailVerification,
+  uploadAvatar,
 };
